@@ -1,0 +1,84 @@
+{
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "matches_played": {
+      "type": "integer",
+      "default": 0
+    },
+    "innings_batted": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_runs": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_balls_faced": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_fours": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_sixes": {
+      "type": "integer",
+      "default": 0
+    },
+    "highest_score": {
+      "type": "integer",
+      "default": 0
+    },
+    "not_outs": {
+      "type": "integer",
+      "default": 0
+    },
+    "batting_average": {
+      "type": "number",
+      "default": 0
+    },
+    "batting_strike_rate": {
+      "type": "number",
+      "default": 0
+    },
+    "total_overs_bowled": {
+      "type": "number",
+      "default": 0
+    },
+    "total_maidens": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_wickets": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_runs_conceded": {
+      "type": "integer",
+      "default": 0
+    },
+    "bowling_economy": {
+      "type": "number",
+      "default": 0
+    },
+    "matches_won": {
+      "type": "integer",
+      "default": 0
+    },
+    "matches_lost": {
+      "type": "integer",
+      "default": 0
+    },
+    "win_percentage": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "user_id"
+  ],
+  "name": "PlayerCareerStats"
+}

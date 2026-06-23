@@ -1,0 +1,5 @@
+- [CrickConnect stack](crickconnect-stack.md) — React/Vite on port 5000, Express on port 3001, MongoDB 7 local; `bash start.sh` starts everything.
+- [Auth pattern](crickconnect-auth.md) — All pages use `useAuth()` from AuthContext, never `base44.auth.me()` directly in components.
+- [LiveScoring architecture](livescoring-arch.md) — Player selection uses Promise-based modal flow (setPlayerSelectConfig with callback). Stats computed live from BallEvent docs using useMemo. Route: /matches/:matchId/score.
+- [Stats calculation endpoint](stats-calc.md) — POST /api/matches/:matchId/calculate-stats triggers after match completion; computes BattingStats, BowlingStats, PlayerCareerStats from raw BallEvent documents. ObjectId is already imported in server.js.
+- [Player profile route](player-profile.md) — /players/:userId route added in App.jsx, served by src/pages/PlayerProfile.jsx. Loads from User + Profile + PlayerCareerStats + BattingStats/BowlingStats collections.

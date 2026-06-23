@@ -1,0 +1,64 @@
+{
+  "type": "object",
+  "properties": {
+    "challenger_team_id": {
+      "type": "string"
+    },
+    "challenged_team_id": {
+      "type": "string"
+    },
+    "ground_name": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "estimated_end_time": {
+      "type": "string"
+    },
+    "custom_overs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ball_type": {
+      "type": "string",
+      "enum": [
+        "leather",
+        "tennis",
+        "tape"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ],
+      "default": "pending"
+    }
+  },
+  "required": [
+    "challenger_team_id",
+    "challenged_team_id",
+    "date",
+    "start_time",
+    "custom_overs",
+    "ball_type"
+  ],
+  "name": "MatchChallenge"
+}

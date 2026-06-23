@@ -1,0 +1,31 @@
+{
+  "type": "object",
+  "properties": {
+    "team_name": {
+      "type": "string",
+      "minLength": 2,
+      "maxLength": 50
+    },
+    "team_logo": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "city": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string"
+    },
+    "captain_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "team_name",
+    "captain_id"
+  ],
+  "name": "Team"
+}

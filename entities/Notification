@@ -1,0 +1,47 @@
+{
+  "type": "object",
+  "properties": {
+    "user_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "message": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "team_request",
+        "team_invite",
+        "request_accepted",
+        "request_rejected",
+        "match_challenge",
+        "match_accepted",
+        "match_rejected",
+        "need_player_application",
+        "application_accepted",
+        "application_rejected",
+        "email_verification",
+        "scorer_assigned",
+        "match_started",
+        "match_completed"
+      ]
+    },
+    "related_id": {
+      "type": "string"
+    },
+    "read": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "user_id",
+    "title",
+    "message",
+    "type"
+  ],
+  "name": "Notification"
+}

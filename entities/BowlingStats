@@ -1,0 +1,36 @@
+{
+  "type": "object",
+  "properties": {
+    "match_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "innings_id": {
+      "type": "string"
+    },
+    "overs_bowled": {
+      "type": "number",
+      "default": 0
+    },
+    "maidens": {
+      "type": "integer",
+      "default": 0
+    },
+    "wickets": {
+      "type": "integer",
+      "default": 0
+    },
+    "runs_conceded": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "match_id",
+    "user_id",
+    "innings_id"
+  ],
+  "name": "BowlingStats"
+}

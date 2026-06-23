@@ -1,0 +1,37 @@
+{
+  "type": "object",
+  "properties": {
+    "team_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "accepted",
+        "rejected"
+      ],
+      "default": "pending"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "request",
+        "invite"
+      ],
+      "default": "request"
+    },
+    "message": {
+      "type": "string",
+      "maxLength": 300
+    }
+  },
+  "required": [
+    "team_id",
+    "user_id"
+  ],
+  "name": "TeamJoinRequest"
+}

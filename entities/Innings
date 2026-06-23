@@ -1,0 +1,63 @@
+{
+  "type": "object",
+  "properties": {
+    "match_id": {
+      "type": "string"
+    },
+    "batting_team_id": {
+      "type": "string"
+    },
+    "bowling_team_id": {
+      "type": "string"
+    },
+    "innings_number": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "total_runs": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_wickets": {
+      "type": "integer",
+      "default": 0
+    },
+    "total_overs": {
+      "type": "number",
+      "default": 0
+    },
+    "current_over": {
+      "type": "number",
+      "default": 0
+    },
+    "current_ball": {
+      "type": "integer",
+      "default": 0
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "in_progress",
+        "completed"
+      ],
+      "default": "pending"
+    },
+    "striker_id": {
+      "type": "string"
+    },
+    "non_striker_id": {
+      "type": "string"
+    },
+    "current_bowler_id": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "match_id",
+    "batting_team_id",
+    "bowling_team_id",
+    "innings_number"
+  ],
+  "name": "Innings"
+}

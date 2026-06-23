@@ -1,0 +1,83 @@
+{
+  "type": "object",
+  "properties": {
+    "team_a_id": {
+      "type": "string"
+    },
+    "team_b_id": {
+      "type": "string"
+    },
+    "ground_name": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string"
+    },
+    "city": {
+      "type": "string"
+    },
+    "date": {
+      "type": "string",
+      "format": "date"
+    },
+    "start_time": {
+      "type": "string"
+    },
+    "estimated_end_time": {
+      "type": "string"
+    },
+    "custom_overs": {
+      "type": "integer",
+      "minimum": 1
+    },
+    "ball_type": {
+      "type": "string",
+      "enum": [
+        "leather",
+        "tennis",
+        "tape"
+      ]
+    },
+    "description": {
+      "type": "string",
+      "maxLength": 1000
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "upcoming",
+        "live",
+        "completed",
+        "cancelled"
+      ],
+      "default": "upcoming"
+    },
+    "scorer_id": {
+      "type": "string"
+    },
+    "temp_scorer_code": {
+      "type": "string"
+    },
+    "toss_winner_id": {
+      "type": "string"
+    },
+    "batting_first_id": {
+      "type": "string"
+    },
+    "current_innings_number": {
+      "type": "integer",
+      "default": 0
+    }
+  },
+  "required": [
+    "team_a_id",
+    "team_b_id",
+    "ground_name",
+    "city",
+    "date",
+    "start_time",
+    "custom_overs",
+    "ball_type"
+  ],
+  "name": "Match"
+}

@@ -1,0 +1,80 @@
+{
+  "type": "object",
+  "properties": {
+    "display_name": {
+      "type": "string",
+      "maxLength": 50
+    },
+    "profile_image": {
+      "type": "string"
+    },
+    "bio": {
+      "type": "string",
+      "maxLength": 500
+    },
+    "city": {
+      "type": "string"
+    },
+    "area": {
+      "type": "string"
+    },
+    "playing_role": {
+      "type": "string",
+      "enum": [
+        "batsman",
+        "bowler",
+        "all-rounder",
+        "wicketkeeper"
+      ]
+    },
+    "batting_style": {
+      "type": "string",
+      "enum": [
+        "right hand",
+        "left hand"
+      ]
+    },
+    "bowling_style": {
+      "type": "string",
+      "enum": [
+        "fast",
+        "medium",
+        "spin",
+        "off spin",
+        "leg spin"
+      ]
+    },
+    "skill_level": {
+      "type": "string",
+      "enum": [
+        "beginner",
+        "intermediate",
+        "advanced",
+        "professional"
+      ]
+    },
+    "availability_status": {
+      "type": "string",
+      "enum": [
+        "available",
+        "busy",
+        "looking for match"
+      ],
+      "default": "available"
+    },
+    "visibility": {
+      "type": "string",
+      "enum": [
+        "public"
+      ],
+      "default": "public"
+    }
+  },
+  "required": [
+    "playing_role",
+    "batting_style",
+    "skill_level",
+    "city"
+  ],
+  "name": "Profile"
+}

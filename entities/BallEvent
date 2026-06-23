@@ -1,0 +1,65 @@
+{
+  "type": "object",
+  "properties": {
+    "innings_id": {
+      "type": "string"
+    },
+    "over_number": {
+      "type": "number"
+    },
+    "ball_number": {
+      "type": "integer"
+    },
+    "runs": {
+      "type": "integer",
+      "default": 0
+    },
+    "event_type": {
+      "type": "string",
+      "enum": [
+        "0",
+        "1",
+        "2",
+        "3",
+        "4",
+        "6",
+        "wicket",
+        "no_ball",
+        "wide",
+        "bye",
+        "leg_bye"
+      ]
+    },
+    "batsman_id": {
+      "type": "string"
+    },
+    "bowler_id": {
+      "type": "string"
+    },
+    "striker_id": {
+      "type": "string"
+    },
+    "non_striker_id": {
+      "type": "string"
+    },
+    "is_extra": {
+      "type": "boolean",
+      "default": false
+    },
+    "wicket_type": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    }
+  },
+  "required": [
+    "innings_id",
+    "over_number",
+    "ball_number",
+    "event_type",
+    "batsman_id",
+    "bowler_id"
+  ],
+  "name": "BallEvent"
+}

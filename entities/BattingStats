@@ -1,0 +1,43 @@
+{
+  "type": "object",
+  "properties": {
+    "match_id": {
+      "type": "string"
+    },
+    "user_id": {
+      "type": "string"
+    },
+    "innings_id": {
+      "type": "string"
+    },
+    "runs": {
+      "type": "integer",
+      "default": 0
+    },
+    "balls_faced": {
+      "type": "integer",
+      "default": 0
+    },
+    "fours": {
+      "type": "integer",
+      "default": 0
+    },
+    "sixes": {
+      "type": "integer",
+      "default": 0
+    },
+    "dismissal_type": {
+      "type": "string"
+    },
+    "is_not_out": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "match_id",
+    "user_id",
+    "innings_id"
+  ],
+  "name": "BattingStats"
+}
