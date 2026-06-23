@@ -6,6 +6,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useToast } from "@/hooks/use-toast";
 import {
   Swords,
   Shield,
@@ -19,69 +20,143 @@ import {
   Activity,
   UserCircle,
   CheckCircle2,
+  UserPlus,
+  Check,
+  X,
 } from "lucide-react";
 
 export default function Home() {
   const { user } = useAuth();
+  const { toast } = useToast();
   const [profile, setProfile] = useState(null);
   const [upcomingMatches, setUpcomingMatches] = useState([]);
   const [recentMatches, setRecentMatches] = useState([]);
   const [notifications, setNotifications] = useState([]);
   const [needPosts, setNeedPosts] = useState([]);
   const [teamRequests, setTeamRequests] = useState([]);
+  const [pendingInvites, setPendingInvites] = useState([]);
+  const [inviteTeamMap, setInviteTeamMap] = useState({});
   const [matchChallenges, setMatchChallenges] = useState([]);
   const [teams, setTeams] = useState([]);
   const [careerStats, setCareerStats] = useState(null);
   const [loading, setLoading] = useState(true);
+  const [respondingInvite, setRespondingInvite] = useState(null);
 
   useEffect(() => {
     if (!user?.id) { setLoading(false); return; }
-
-    async function loadDashboard() {
-      try {
-        const [
-          profileData,
-          matches,
-          notifs,
-          posts,
-          allTeams,
-          allMembers,
-          statsData,
-        ] = await Promise.all([
-          base44.entities.Profile.filter({ created_by_id: user.id }).then(r => r[0] || null).catch(() => null),
-          base44.entities.Match.list("-date", 20).catch(() => []),
-          base44.entities.Notification.filter({ user_id: user.id, read: false }, "-created_date", 10).catch(() => []),
-          base44.entities.NeedPlayerPost.filter({ status: "open" }, "-created_date", 5).catch(() => []),
-          base44.entities.Team.list().catch(() => []),
-          base44.entities.TeamMember.filter({ user_id: user.id }).catch(() => []),
-          base44.entities.PlayerCareerStats.filter({ user_id: user.id }).then(r => r[0] || null).catch(() => null),
-        ]);
-
-        setProfile(profileData);
-        setNotifications(notifs);
-        setNeedPosts(posts);
-        setTeams(allTeams);
-        setCareerStats(statsData);
-
-        const memberTeamIds = allMembers.map(m => m.team_id);
-        setUpcomingMatches(matches.filter(m => m.status === "upcoming").slice(0, 5));
-        setRecentMatches(matches.filter(m => m.status === "completed" || m.status === "live").slice(0, 5));
-
-        if (memberTeamIds.length > 0) {
-          const [reqs, challenges] = await Promise.all([
-            base44.entities.TeamJoinRequest.filter({ team_id: { $in: memberTeamIds }, status: "pending" }).catch(() => []),
-            base44.entities.MatchChallenge.filter({ challenged_team_id: { $in: memberTeamIds }, status: "pending" }).catch(() => []),
-          ]);
-          setTeamRequests(reqs);
-          setMatchChallenges(challenges);
-        }
-      } catch (e) {
-        // Silent — not critical
-      }
-      setLoading(false);
-    }
     loadDashboard();
   }, [user]);
+
+  const loadDashboard = async () => {
+    try {
+      const [
+        profileData,
+        matches,
+        notifs,
+        posts,
+        allTeams,
+        allMembers,
+        statsData,
+      ] = await Promise.all([
+        base44.entities.Profile.filter({ created_by_id: user.id }).then(r => r[0] || null).catch(() => null),
+        base44.entities.Match.list("-date", 20).catch(() => []),
+        base44.entities.Notification.filter({ user_id: user.id, read: false }, "-created_date", 10).catch(() => []),
+        base44.entities.NeedPlayerPost.filter({ status: "open" }, "-created_date", 5).catch(() => []),
+        base44.entities.Team.list().catch(() => []),
+        base44.entities.TeamMember.filter({ user_id: user.id }).catch(() => []),
+        base44.entities.PlayerCareerStats.filter({ user_id: user.id }).then(r => r[0] || null).catch(() => null),
+      ]);
+
+      setProfile(profileData);
+      setNotifications(notifs);
+      setNeedPosts(posts);
+      setTeams(allTeams);
+      setCareerStats(statsData);
+
+      setUpcomingMatches(matches.filter(m => m.status === "upcoming").slice(0, 5));
+      setRecentMatches(matches.filter(m => m.status === "completed" || m.status === "live").slice(0, 5));
+
+      // Only captain teams can approve join requests
+      const captainTeamIds = allTeams.filter(t => t.captain_id === user.id).map(t => t.id);
+      const memberTeamIds = allMembers.map(m => m.team_id);
+
+      if (captainTeamIds.length > 0) {
+        const [reqs, challenges] = await Promise.all([
+          base44.entities.TeamJoinRequest.filter({
+            team_id: { $in: captainTeamIds },
+            status: "pending",
+          }).then(reqs => reqs.filter(r => r.type !== "invite")).catch(() => []),
+          base44.entities.MatchChallenge.filter({
+            challenged_team_id: { $in: captainTeamIds },
+            status: "pending",
+          }).catch(() => []),
+        ]);
+        setTeamRequests(reqs);
+        setMatchChallenges(challenges);
+      }
+
+      // Pending invites sent to THIS user (type=invite, user_id=user.id)
+      const myInvites = await base44.entities.TeamJoinRequest.filter({
+        user_id: user.id,
+        type: "invite",
+        status: "pending",
+      }).catch(() => []);
+      setPendingInvites(myInvites);
+
+      // Build team map for invite names
+      if (myInvites.length > 0) {
+        const tMap = {};
+        allTeams.forEach(t => (tMap[t.id] = t));
+        setInviteTeamMap(tMap);
+      }
+    } catch (e) {
+      // Silent — not critical
+    }
+    setLoading(false);
+  };
+
+  const respondToInvite = async (invite, action) => {
+    setRespondingInvite(invite.id);
+    try {
+      if (action === "accept") {
+        // Create team membership
+        await base44.entities.TeamMember.create({
+          team_id: invite.team_id,
+          user_id: user.id,
+          role: "player",
+          joined_date: new Date().toISOString().split("T")[0],
+        });
+        await base44.entities.TeamJoinRequest.update(invite.id, { status: "approved" });
+
+        // Notify captain
+        const team = inviteTeamMap[invite.team_id];
+        if (team?.captain_id) {
+          await base44.entities.Notification.create({
+            user_id: team.captain_id,
+            title: "Invite Accepted",
+            message: `${user.full_name || user.email} accepted your team invitation and joined ${team.team_name}.`,
+            type: "team_join",
+            read: false,
+          });
+        }
+        toast({ title: "Joined team! 🏏", description: `You've joined ${team?.team_name || "the team"}.` });
+      } else {
+        await base44.entities.TeamJoinRequest.update(invite.id, { status: "rejected" });
+        toast({ title: "Invitation declined" });
+      }
+      setPendingInvites(prev => prev.filter(i => i.id !== invite.id));
+    } catch (e) {
+      toast({ title: "Error", description: "Action failed. Please try again.", variant: "destructive" });
+    }
+    setRespondingInvite(null);
+  };
+
+  const markNotifRead = async (notifId) => {
+    try {
+      await base44.entities.Notification.update(notifId, { read: true });
+      setNotifications(prev => prev.filter(n => n.id !== notifId));
+    } catch {}
+  };
 
   const StatCard = ({ icon: Icon, label, value, color }) => (
     <Card className="glass border-border/30 hover:border-primary/30 transition-all duration-300">
@@ -168,6 +243,58 @@ export default function Home() {
             <Button size="sm" className="rounded-lg text-xs h-8">Get started</Button>
           </Link>
         </div>
+      )}
+
+      {/* Pending Team Invitations — full-width alert above the grid */}
+      {pendingInvites.length > 0 && (
+        <Card className="glass border-border/30 border-l-4 border-l-chart-2">
+          <CardHeader className="pb-3">
+            <CardTitle className="font-display text-base flex items-center gap-2">
+              <UserPlus className="w-5 h-5 text-chart-2" />
+              Team Invitations
+              <Badge className="ml-auto bg-chart-2/10 text-chart-2 text-xs">{pendingInvites.length}</Badge>
+            </CardTitle>
+          </CardHeader>
+          <CardContent>
+            <div className="space-y-3">
+              {pendingInvites.map((invite) => {
+                const teamName = inviteTeamMap[invite.team_id]?.team_name || "a team";
+                const isResponding = respondingInvite === invite.id;
+                return (
+                  <div key={invite.id} className="flex items-center justify-between gap-3 p-3 rounded-xl bg-chart-2/5 border border-chart-2/10">
+                    <div className="min-w-0">
+                      <p className="text-sm font-semibold text-foreground">
+                        You've been invited to join <span className="text-chart-2">{teamName}</span>
+                      </p>
+                      {invite.message && (
+                        <p className="text-xs text-muted-foreground mt-0.5 truncate">{invite.message}</p>
+                      )}
+                    </div>
+                    <div className="flex gap-2 flex-shrink-0">
+                      <Button
+                        size="sm"
+                        disabled={isResponding}
+                        onClick={() => respondToInvite(invite, "accept")}
+                        className="rounded-lg text-xs h-8 gap-1 bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30"
+                      >
+                        <Check className="w-3 h-3" /> Accept
+                      </Button>
+                      <Button
+                        size="sm"
+                        variant="ghost"
+                        disabled={isResponding}
+                        onClick={() => respondToInvite(invite, "decline")}
+                        className="rounded-lg text-xs h-8 gap-1 text-red-400 hover:bg-red-400/10"
+                      >
+                        <X className="w-3 h-3" /> Decline
+                      </Button>
+                    </div>
+                  </div>
+                );
+              })}
+            </div>
+          </CardContent>
+        </Card>
       )}
 
       {/* Stats Row */}
@@ -309,9 +436,18 @@ export default function Home() {
               ) : (
                 <div className="space-y-1 max-h-64 overflow-y-auto">
                   {notifications.map((n) => (
-                    <div key={n.id} className="p-2.5 rounded-lg hover:bg-accent/30 transition-colors cursor-pointer">
-                      <p className="text-sm font-medium text-foreground">{n.title}</p>
-                      <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
+                    <div key={n.id} className="flex gap-2 p-2.5 rounded-lg hover:bg-accent/30 transition-colors">
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-foreground">{n.title}</p>
+                        <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">{n.message}</p>
+                      </div>
+                      <button
+                        onClick={() => markNotifRead(n.id)}
+                        className="flex-shrink-0 p-1 rounded-lg hover:bg-primary/10 text-muted-foreground hover:text-primary transition-colors"
+                        title="Dismiss"
+                      >
+                        <X className="w-3.5 h-3.5" />
+                      </button>
                     </div>
                   ))}
                 </div>
@@ -319,13 +455,13 @@ export default function Home() {
             </CardContent>
           </Card>
 
-          {/* Team Requests */}
+          {/* Team Requests (captain only) */}
           {teamRequests.length > 0 && (
             <Card className="glass border-border/30 border-l-4 border-l-primary">
               <CardHeader className="pb-3">
                 <CardTitle className="font-display text-base flex items-center gap-2">
                   <Shield className="w-5 h-5 text-primary" />
-                  Team Requests
+                  Join Requests
                   <Badge className="ml-auto bg-primary/10 text-primary text-xs">{teamRequests.length}</Badge>
                 </CardTitle>
               </CardHeader>

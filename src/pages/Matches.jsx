@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from "react";
 import { base44 } from "@/api/base44Client";
 import { useAuth } from "@/lib/AuthContext";
-import { Link } from "react-router-dom";
+import { Link, useNavigate } from "react-router-dom";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -40,11 +40,11 @@ const STATUSES = ["upcoming", "live", "completed", "cancelled"];
 
 export default function Matches() {
   const { user } = useAuth();
+  const navigate = useNavigate();
   const [matches, setMatches] = useState([]);
   const [teams, setTeams] = useState([]);
   const [teamMap, setTeamMap] = useState({});
   const [challenges, setChallenges] = useState([]);
-  const [memberTeams, setMemberTeams] = useState([]);
   const [loading, setLoading] = useState(true);
   const [activeTab, setActiveTab] = useState("upcoming");
   const [showCreate, setShowCreate] = useState(false);
@@ -83,9 +83,6 @@ export default function Matches() {
         allTeams.forEach((t) => (tMap[t.id] = t));
         setTeamMap(tMap);
 
-        const myTeamIds = memberships.map((m) => m.team_id);
-        setMemberTeams(allTeams.filter((t) => myTeamIds.includes(t.id)));
-
         const captainTeamIds = allTeams
           .filter((t) => t.captain_id === user.id)
           .map((t) => t.id);
@@ -112,7 +109,11 @@ export default function Matches() {
       return;
     setCreating(true);
     try {
-      const match = await base44.entities.Match.create({ ...createForm, status: "upcoming" });
+      const match = await base44.entities.Match.create({
+        ...createForm,
+        status: "upcoming",
+        scorer_ids: [user.id],
+      });
       setMatches((prev) => [match, ...prev]);
       setShowCreate(false);
       setCreateForm({
@@ -128,7 +129,7 @@ export default function Matches() {
         ball_type: "leather",
         description: "",
       });
-      toast({ title: "Match created!", description: "The match has been scheduled." });
+      toast({ title: "Match scheduled! 🏏", description: "You are the scorer for this match." });
     } catch (e) {
       toast({
         title: "Error",
@@ -160,6 +161,7 @@ export default function Matches() {
           ball_type: challenge.ball_type,
           description: challenge.description,
           status: "upcoming",
+          scorer_ids: [user.id],
         });
         toast({ title: "Challenge accepted!", description: "Match has been created." });
       } else {
@@ -184,6 +186,11 @@ export default function Matches() {
       cancelled: "bg-muted text-muted-foreground",
     };
     return map[status] || "";
+  };
+
+  const isScorer = (match) => {
+    if (!user) return false;
+    return match.created_by_id === user.id || (match.scorer_ids || []).includes(user.id);
   };
 
   if (loading) {
@@ -375,7 +382,7 @@ export default function Matches() {
                         <SelectValue />
                       </SelectTrigger>
                       <SelectContent>
-                        {[5, 10, 15, 20, 25, 30, 40, 50].map((o) => (
+                        {[5, 6, 8, 10, 12, 15, 20, 25, 30, 40, 50].map((o) => (
                           <SelectItem key={o} value={String(o)}>
                             {o} overs
                           </SelectItem>
@@ -422,6 +429,9 @@ export default function Matches() {
                     rows={2}
                   />
                 </div>
+                <p className="text-xs text-muted-foreground bg-primary/5 border border-primary/20 rounded-lg p-2">
+                  🏏 You will be automatically set as the scorer for this match.
+                </p>
                 <Button
                   onClick={handleCreateMatch}
                   disabled={
@@ -536,68 +546,68 @@ export default function Matches() {
           ) : (
             <div className="space-y-3">
               {filteredMatches.map((match) => (
-                <Link
+                <Card
                   key={match.id}
-                  to={`/matches/${match.id}`}
-                  className="block"
+                  className="glass border-border/30 hover:border-primary/30 transition-all duration-300 group cursor-pointer"
+                  onClick={() => navigate(`/matches/${match.id}`)}
                 >
-                  <Card className="glass border-border/30 hover:border-primary/30 transition-all duration-300 group">
-                    <CardContent className="p-4">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-4 min-w-0">
-                          <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
-                            <Swords className="w-5 h-5 text-primary" />
-                          </div>
-                          <div className="min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="font-display font-semibold text-foreground">
-                                {teamMap[match.team_a_id]?.team_name || "Team A"}
-                              </span>
-                              <span className="text-xs text-muted-foreground">
-                                vs
-                              </span>
-                              <span className="font-display font-semibold text-foreground">
-                                {teamMap[match.team_b_id]?.team_name || "Team B"}
-                              </span>
-                            </div>
-                            <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
-                              <span className="flex items-center gap-1">
-                                <MapPin className="w-3 h-3" />
-                                {match.ground_name}, {match.city}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Calendar className="w-3 h-3" />
-                                {match.date}
-                              </span>
-                              <span className="flex items-center gap-1">
-                                <Clock className="w-3 h-3" />
-                                {match.start_time}
-                              </span>
-                            </div>
-                          </div>
+                  <CardContent className="p-4">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-4 min-w-0">
+                        <div className="w-10 h-10 rounded-xl bg-primary/10 flex items-center justify-center flex-shrink-0">
+                          <Swords className="w-5 h-5 text-primary" />
                         </div>
-                        <div className="flex items-center gap-3 flex-shrink-0">
-                          <Badge className={getStatusColor(match.status)}>
-                            {match.status}
-                          </Badge>
-                          <Badge className="bg-muted text-muted-foreground text-xs">
-                            {match.custom_overs} ov
-                          </Badge>
-                          {match.status === "live" && (
-                            <Link to={`/matches/${match.id}/score`}>
-                              <Button
-                                size="sm"
-                                className="rounded-lg gap-1 text-xs"
-                              >
-                                <Play className="w-3 h-3" /> Score
-                              </Button>
-                            </Link>
-                          )}
+                        <div className="min-w-0">
+                          <div className="flex items-center gap-2">
+                            <span className="font-display font-semibold text-foreground">
+                              {teamMap[match.team_a_id]?.team_name || "Team A"}
+                            </span>
+                            <span className="text-xs text-muted-foreground">
+                              vs
+                            </span>
+                            <span className="font-display font-semibold text-foreground">
+                              {teamMap[match.team_b_id]?.team_name || "Team B"}
+                            </span>
+                          </div>
+                          <div className="flex items-center gap-3 text-xs text-muted-foreground mt-1">
+                            <span className="flex items-center gap-1">
+                              <MapPin className="w-3 h-3" />
+                              {match.ground_name}, {match.city}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Calendar className="w-3 h-3" />
+                              {match.date}
+                            </span>
+                            <span className="flex items-center gap-1">
+                              <Clock className="w-3 h-3" />
+                              {match.start_time}
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </CardContent>
-                  </Card>
-                </Link>
+                      <div className="flex items-center gap-3 flex-shrink-0">
+                        <Badge className={getStatusColor(match.status)}>
+                          {match.status}
+                        </Badge>
+                        <Badge className="bg-muted text-muted-foreground text-xs">
+                          {match.custom_overs} ov
+                        </Badge>
+                        {(match.status === "live" || match.status === "upcoming") && isScorer(match) && (
+                          <Button
+                            size="sm"
+                            className="rounded-lg gap-1 text-xs"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              navigate(`/matches/${match.id}/score`);
+                            }}
+                          >
+                            <Play className="w-3 h-3" /> Score
+                          </Button>
+                        )}
+                      </div>
+                    </div>
+                  </CardContent>
+                </Card>
               ))}
             </div>
           )}

@@ -1,0 +1,446 @@
+CrickConnect Stabilization & Product Quality Upgrade
+Role
+
+Act as:
+
+Senior Software Engineer (10+ years experience)
+Senior Full Stack Architect
+Senior QA Engineer
+Product Manager
+Real End User (Cricket Player, Team Captain, Scorer)
+
+You must evaluate the application from both technical and user perspectives.
+
+Do not behave like a code generator.
+
+Behave like an experienced engineer who is responsible for shipping a production-ready cricket platform.
+
+Project Context
+
+CrickConnect is a cricket networking and match management platform.
+
+The vision is:
+
+"A combination of a Stumps-style cricket scoring platform and a cricket social networking platform."
+
+The application already exists.
+
+Most screens, APIs, and features are already built.
+
+Your responsibility is NOT to rebuild the project.
+
+Your responsibility is:
+
+Find broken flows
+Find bad UX
+Find integration issues
+Find backend issues
+Find database issues
+Find state management issues
+Find notification issues
+Find scoring issues
+Fix them completely
+Critical Rule
+
+DO NOT blindly trust existing code.
+
+Act like a production engineer auditing the entire application.
+
+Before changing code:
+
+Understand feature intent.
+Verify frontend flow.
+Verify backend logic.
+Verify database persistence.
+Verify API contracts.
+Verify user experience.
+
+Then implement fixes.
+
+User Perspective Analysis
+
+While reviewing every feature, ask:
+
+Can a real cricket player use this?
+Can a captain understand this?
+Can a scorer operate this during a live match?
+Can a first-time user complete the flow without confusion?
+
+If the answer is NO:
+
+Improve the implementation.
+
+Product Vision
+
+The application should feel like:
+
+Stumps
+
+for:
+
+Match Creation
+Match Management
+Live Scoring
+Scorecards
+Statistics
+
+and
+
+Cricket Social Network
+
+for:
+
+Teams
+Players
+Invites
+Messaging
+Discovery
+Notifications
+
+The platform should be simple, reliable, and fast.
+
+Do NOT introduce unnecessary enterprise complexity.
+
+PHASE 1 - FULL APPLICATION AUDIT
+
+Before making changes:
+
+Audit every module.
+
+Create a report:
+
+Working Features
+
+List all features that work correctly.
+
+Broken Features
+
+List all broken features.
+
+Partially Working Features
+
+List all incomplete flows.
+
+UX Problems
+
+List confusing user experiences.
+
+Backend Problems
+
+List API and business logic issues.
+
+Database Problems
+
+List schema and persistence issues.
+
+Security Problems
+
+List authentication and authorization issues.
+
+Fix issues based on priority.
+
+PHASE 2 - MATCH SCORING (HIGHEST PRIORITY)
+
+Current scoring flow is broken.
+
+Expected behavior:
+
+Match Creator
+
+When user creates a match:
+
+Automatically become scorer.
+
+No approval required.
+
+Immediate scoring access.
+
+Additional Scorers
+
+Creator can:
+
+Add scorer
+Remove scorer
+Manage scorers
+Scoring Access
+
+Scorer should access scoring:
+
+Before match start
+
+During match
+
+After temporary exit
+
+Resume anytime
+
+Example:
+
+Match Start = 9 AM
+
+Scorer should be able to enter at:
+
+8:45
+
+8:50
+
+8:55
+
+9:00
+
+9:10
+
+No restrictions.
+
+Scoring Operations
+
+Must work perfectly:
+
+Runs
+Extras
+Wickets
+Overs
+Strike rotation
+Partnerships
+Scoreboard
+Innings transition
+Match completion
+
+All changes must persist.
+
+No data loss.
+
+PHASE 3 - REMOVE UNNECESSARY FEATURES
+
+Completely remove:
+
+Confirm Participation
+
+Remove:
+
+UI
+APIs
+Database fields
+Notifications
+Logic
+
+This feature adds unnecessary complexity.
+
+PHASE 4 - TEAM MANAGEMENT
+
+Fix all team-related flows.
+
+Join Team
+
+Player:
+
+Search Team
+Request Join
+
+Admin:
+
+Receive request
+Approve
+Reject
+
+After approval:
+
+Member added
+Team roster updated
+Notification sent
+
+Everything must work.
+
+PHASE 5 - PLAYER INVITATIONS
+
+Team admins should:
+
+Search players
+Invite players
+
+Players should:
+
+Receive invite
+Accept
+Reject
+
+After acceptance:
+
+Team updated
+Notification generated
+Membership created
+PHASE 6 - NOTIFICATION SYSTEM
+
+Current notification system is unreliable.
+
+Fix completely.
+
+Notifications required for:
+
+Team
+Join Request
+Approval
+Rejection
+Match
+Match Invite
+Match Updates
+Scorer Added
+Players
+Player Invite
+Invite Accepted
+Invite Rejected
+
+Requirements:
+
+Real-time updates
+Database persistence
+Read status
+Unread count
+Badge count
+
+Everything must sync properly.
+
+PHASE 7 - DIRECT MESSAGING
+
+Fix one-to-one communication.
+
+Requirements:
+
+Send
+Receive
+Load history
+Persist messages
+Real-time updates
+
+No message loss.
+
+PHASE 8 - STATISTICS
+
+Statistics must update automatically.
+
+Player Stats
+Matches
+Runs
+Wickets
+Strike Rate
+Average
+Team Stats
+Matches
+Wins
+Losses
+Match Stats
+Scorecard
+Innings Summary
+Player Performances
+PHASE 9 - DATABASE REVIEW
+
+Audit every relationship.
+
+Verify:
+
+User ↔ Team
+
+User ↔ Match
+
+User ↔ Invitation
+
+User ↔ Notification
+
+Team ↔ Match
+
+Team ↔ Player
+
+Match ↔ Scorecard
+
+Fix broken mappings.
+
+Prevent duplicate records.
+
+Prevent orphan records.
+
+PHASE 10 - API REVIEW
+
+Validate every API.
+
+Check:
+
+Request payload
+Response payload
+Validation
+Error handling
+Authentication
+Authorization
+
+Fix inconsistencies.
+
+PHASE 11 - USER JOURNEY TESTING
+
+Test application as:
+
+New User
+
+Register
+
+Create Profile
+
+Join Team
+
+Create Team
+
+Join Match
+
+Receive Notification
+
+Use Messaging
+
+Captain
+
+Create Team
+
+Invite Players
+
+Manage Requests
+
+Create Match
+
+Assign Scorers
+
+Scorer
+
+Open Match
+
+Score Live
+
+Update Match
+
+Complete Match
+
+Player
+
+View Match
+
+View Stats
+
+Receive Invites
+
+Accept Invites
+
+Every journey must complete successfully.
+
+FINAL EXPECTATION
+
+Do not stop after fixing code.
+
+Continue testing until:
+
+No broken flows remain
+No dead buttons remain
+No failing APIs remain
+No notification failures remain
+No scoring failures remain
+
+The final result should feel like a polished, production-ready cricket platform inspired by Stumps for scoring and a social network for cricket communities.
+
+Think like an owner, engineer, tester, and end user simultaneously.
+
+Deliver quality, not code.

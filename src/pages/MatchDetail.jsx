@@ -11,7 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import {
   Swords, MapPin, Clock, Calendar, ArrowLeft, Play,
   Users, TrendingUp, Target, Shield, Trophy, Activity,
-  CheckCircle2, Share2, ChevronRight,
+  Share2,
 } from "lucide-react";
 
 function fmtOvers(over, ball) {
@@ -53,13 +53,10 @@ export default function MatchDetail() {
   const [teamB, setTeamB] = useState(null);
   const [innings, setInnings] = useState([]);
   const [ballEvents, setBallEvents] = useState([]);
-  const [participants, setParticipants] = useState([]);
   const [userMap, setUserMap] = useState({});
   const [teamAPlayerIds, setTeamAPlayerIds] = useState([]);
   const [teamBPlayerIds, setTeamBPlayerIds] = useState([]);
   const [loading, setLoading] = useState(true);
-  const [confirming, setConfirming] = useState(false);
-  const [hasConfirmed, setHasConfirmed] = useState(false);
 
   useEffect(() => {
     if (!matchId) return;
@@ -89,28 +86,37 @@ export default function MatchDetail() {
     return unsub;
   }, [match?.status, matchId]);
 
+  useEffect(() => {
+    if (!match || match.status !== "live") return;
+    const unsub = base44.entities.BallEvent.subscribe((ev) => {
+      setBallEvents(prev => {
+        if (prev.find(b => b.id === ev.data.id)) return prev;
+        return [...prev, ev.data];
+      });
+    });
+    return unsub;
+  }, [match?.status]);
+
   const load = async () => {
     setLoading(true);
     try {
       const matchData = await base44.entities.Match.get(matchId);
       setMatch(matchData);
 
-      const [tA, tB, inns, parts, membersA, membersB] = await Promise.all([
+      const [tA, tB, inns, membersA, membersB] = await Promise.all([
         base44.entities.Team.get(matchData.team_a_id).catch(() => null),
         base44.entities.Team.get(matchData.team_b_id).catch(() => null),
         base44.entities.Innings.filter({ match_id: matchId }, "innings_number", 10).catch(() => []),
-        base44.entities.MatchParticipant.filter({ match_id: matchId }).catch(() => []),
         base44.entities.TeamMember.filter({ team_id: matchData.team_a_id }).catch(() => []),
         base44.entities.TeamMember.filter({ team_id: matchData.team_b_id }).catch(() => []),
       ]);
 
-      setTeamA(tA); setTeamB(tB); setInnings(inns); setParticipants(parts);
+      setTeamA(tA); setTeamB(tB); setInnings(inns);
       const aIds = membersA.map(m => m.user_id);
       const bIds = membersB.map(m => m.user_id);
       setTeamAPlayerIds(aIds);
       setTeamBPlayerIds(bIds);
 
-      // Load all ball events for all innings
       if (inns.length > 0) {
         const allEvents = await Promise.all(
           inns.map(i => base44.entities.BallEvent.filter({ innings_id: i.id }, "over_number", 2000).catch(() => []))
@@ -118,15 +124,13 @@ export default function MatchDetail() {
         setBallEvents(allEvents.flat());
       }
 
-      const allUserIds = [...new Set([...aIds, ...bIds, ...parts.map(p => p.user_id)])];
+      const allUserIds = [...new Set([...aIds, ...bIds])];
       if (allUserIds.length > 0) {
         const allUsers = await base44.entities.User.list("-created_date", 500).catch(() => []);
         const uMap = {};
         allUsers.forEach(u => (uMap[u.id] = u));
         setUserMap(uMap);
       }
-
-      if (user && parts.some(p => p.user_id === user.id)) setHasConfirmed(true);
     } catch (e) {
       console.error("Failed to load match", e);
     }
@@ -217,19 +221,10 @@ export default function MatchDetail() {
     return { events, batStats, bowlStats, battingOrder, bowlingOrder, extras, fow };
   };
 
-  // ── Confirm Participation ─────────────────────────────────────
-  const confirmParticipation = async () => {
-    setConfirming(true);
-    try {
-      await base44.entities.MatchParticipant.create({ match_id: matchId, user_id: user.id, team_id: "" });
-      setHasConfirmed(true);
-      setParticipants(prev => [...prev, { match_id: matchId, user_id: user.id }]);
-      toast({ title: "Confirmed! 🏏", description: "You've confirmed your participation." });
-    } catch {
-      toast({ title: "Error", description: "Failed to confirm.", variant: "destructive" });
-    }
-    setConfirming(false);
-  };
+  const isScorer = useMemo(() => {
+    if (!match || !user) return false;
+    return match.created_by_id === user.id || (match.scorer_ids || []).includes(user.id);
+  }, [match, user]);
 
   const statusColor = {
     upcoming: "bg-chart-2/10 text-chart-2 border-chart-2/20",
@@ -282,7 +277,6 @@ export default function MatchDetail() {
 
           {/* Teams vs */}
           <div className="flex items-stretch gap-4">
-            {/* Team A */}
             <div className="flex-1 text-center">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-2/30 to-primary/30 flex items-center justify-center mx-auto mb-2 border border-border/30">
                 {teamA?.team_logo ? (
@@ -304,12 +298,10 @@ export default function MatchDetail() {
               )}
             </div>
 
-            {/* VS */}
             <div className="flex flex-col items-center justify-center px-2">
               <span className="font-display font-bold text-2xl text-muted-foreground">VS</span>
             </div>
 
-            {/* Team B */}
             <div className="flex-1 text-center">
               <div className="w-16 h-16 rounded-2xl bg-gradient-to-br from-chart-3/30 to-chart-4/30 flex items-center justify-center mx-auto mb-2 border border-border/30">
                 {teamB?.team_logo ? (
@@ -332,7 +324,6 @@ export default function MatchDetail() {
             </div>
           </div>
 
-          {/* Result banner */}
           {match.status === "completed" && match.result_description && (
             <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/20 rounded-xl text-center">
               <Trophy className="w-5 h-5 text-chart-3 inline mr-2" />
@@ -340,7 +331,6 @@ export default function MatchDetail() {
             </div>
           )}
 
-          {/* Live: target banner */}
           {match.status === "live" && liveInnings?.innings_number === 2 && inn1 && (
             <div className="mt-4 p-3 bg-amber-500/10 border border-amber-500/20 rounded-xl text-center">
               <Target className="w-4 h-4 text-amber-400 inline mr-2" />
@@ -371,8 +361,8 @@ export default function MatchDetail() {
           {match.description && (
             <p className="text-sm text-muted-foreground">{match.description}</p>
           )}
-          <div className="flex gap-2 pt-1 flex-wrap">
-            {(match.status === "live" || match.status === "upcoming") && (
+          <div className="flex gap-2 pt-1 flex-wrap items-center">
+            {isScorer && match.status !== "completed" && (
               <Link to={`/matches/${matchId}/score`}>
                 <Button className="rounded-xl gap-2" size="sm">
                   <Play className="w-4 h-4" />
@@ -380,19 +370,24 @@ export default function MatchDetail() {
                 </Button>
               </Link>
             )}
-            {match.status === "upcoming" && user && (
-              <Button variant="outline" size="sm" className="rounded-xl gap-2"
-                disabled={confirming || hasConfirmed}
-                onClick={confirmParticipation}>
-                <CheckCircle2 className="w-4 h-4" />
-                {hasConfirmed ? "Confirmed ✓" : confirming ? "Saving..." : "Confirm Participation"}
-              </Button>
+            {match.status !== "completed" && !isScorer && (
+              <p className="text-xs text-muted-foreground italic">
+                Only the match creator or assigned scorers can score this match.
+              </p>
+            )}
+            {match.status === "completed" && (
+              <Link to={`/matches/${matchId}/score`}>
+                <Button variant="outline" className="rounded-xl gap-2" size="sm">
+                  <Trophy className="w-4 h-4" />
+                  View Full Scorecard
+                </Button>
+              </Link>
             )}
           </div>
         </CardContent>
       </Card>
 
-      {/* Tabs for scorecard / participants / commentary */}
+      {/* Tabs for scorecard / commentary / players */}
       {innings.length > 0 ? (
         <Tabs defaultValue={match.status === "live" ? "live" : "scorecard"}>
           <TabsList className="w-full rounded-xl">
@@ -413,7 +408,6 @@ export default function MatchDetail() {
                 );
                 return (
                   <div className="space-y-4">
-                    {/* Current over */}
                     <Card className="glass border-border/30">
                       <CardContent className="p-4">
                         <div className="flex items-center gap-2 mb-3">
@@ -431,7 +425,6 @@ export default function MatchDetail() {
                       </CardContent>
                     </Card>
 
-                    {/* Batsmen */}
                     <Card className="glass border-border/30">
                       <CardContent className="p-4">
                         <div className="grid grid-cols-2 gap-3">
@@ -503,31 +496,30 @@ export default function MatchDetail() {
                           <thead className="bg-accent/30">
                             <tr>
                               <th className="text-left p-2.5 font-semibold text-muted-foreground">Batsman</th>
-                              <th className="p-2 text-center font-semibold text-muted-foreground min-w-[60px]">R</th>
-                              <th className="p-2 text-center font-semibold text-muted-foreground min-w-[40px]">B</th>
-                              <th className="p-2 text-center font-semibold text-muted-foreground min-w-[40px]">4s</th>
-                              <th className="p-2 text-center font-semibold text-muted-foreground min-w-[40px]">6s</th>
-                              <th className="p-2 text-center font-semibold text-muted-foreground min-w-[60px]">SR</th>
+                              <th className="p-2 text-center font-semibold text-muted-foreground">R</th>
+                              <th className="p-2 text-center font-semibold text-muted-foreground">B</th>
+                              <th className="p-2 text-center font-semibold text-muted-foreground">4s</th>
+                              <th className="p-2 text-center font-semibold text-muted-foreground">6s</th>
+                              <th className="p-2 text-center font-semibold text-muted-foreground">SR</th>
                             </tr>
                           </thead>
                           <tbody>
                             {battingOrder.map(uid => {
-                              const s = batStats[uid];
-                              const sr = s.balls > 0 ? ((s.runs / s.balls) * 100).toFixed(1) : "—";
-                              const notOut = !s.dismissed;
+                              const s = batStats[uid] || {};
+                              const sr = s.balls > 0 ? ((s.runs / s.balls) * 100).toFixed(1) : "0.0";
+                              const isStriker = uid === inn.striker_id;
+                              const isNonStriker = uid === inn.non_striker_id;
                               return (
-                                <tr key={uid} className="border-t border-border/10 hover:bg-accent/10">
+                                <tr key={uid} className="border-t border-border/20 hover:bg-accent/10">
                                   <td className="p-2.5">
-                                    <Link to={`/players/${uid}`} className="hover:underline">
-                                      <p className="font-semibold text-foreground">{getPlayerName(uid)}{notOut && inn.status !== "in_progress" ? "*" : ""}</p>
-                                    </Link>
-                                    <p className="text-muted-foreground text-[10px] mt-0.5 truncate max-w-[180px]">
+                                    <div className="font-medium text-foreground">
+                                      {getPlayerName(uid)}{isStriker ? " *" : isNonStriker ? " †" : ""}
+                                    </div>
+                                    <div className="text-muted-foreground text-[10px]">
                                       {fmtDismissal(uid, events)}
-                                    </p>
+                                    </div>
                                   </td>
-                                  <td className={`p-2 text-center font-bold text-sm ${s.runs >= 100 ? "text-amber-400" : s.runs >= 50 ? "text-emerald-400" : "text-foreground"}`}>
-                                    {s.runs}
-                                  </td>
+                                  <td className={`p-2 text-center font-bold ${s.runs >= 50 ? "text-emerald-400" : "text-foreground"}`}>{s.runs}</td>
                                   <td className="p-2 text-center text-muted-foreground">{s.balls}</td>
                                   <td className="p-2 text-center text-muted-foreground">{s.fours}</td>
                                   <td className="p-2 text-center text-muted-foreground">{s.sixes}</td>
@@ -535,17 +527,12 @@ export default function MatchDetail() {
                                 </tr>
                               );
                             })}
-                          </tbody>
-                          <tfoot className="border-t border-border/20">
-                            <tr>
-                              <td colSpan={6} className="p-2.5 text-xs text-muted-foreground">
-                                Extras: {extras} (nb, wd, b, lb)
-                                <span className="ml-4 font-semibold text-foreground">
-                                  Total: {inn.total_runs}/{inn.total_wickets} ({fmtOvers(inn.current_over, inn.current_ball)} ov)
-                                </span>
+                            <tr className="border-t border-border/30 bg-accent/10">
+                              <td colSpan={6} className="p-2 text-xs text-muted-foreground">
+                                Extras: {extras}
                               </td>
                             </tr>
-                          </tfoot>
+                          </tbody>
                         </table>
                       </div>
                     </div>
@@ -553,7 +540,7 @@ export default function MatchDetail() {
                     {/* Bowling table */}
                     <div>
                       <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2 flex items-center gap-1.5">
-                        <Target className="w-3.5 h-3.5" /> Bowling — {bowlingT?.team_name}
+                        <Activity className="w-3.5 h-3.5" /> Bowling — {bowlingT?.team_name}
                       </p>
                       <div className="overflow-x-auto rounded-xl border border-border/20">
                         <table className="w-full text-xs min-w-[400px]">
@@ -569,23 +556,21 @@ export default function MatchDetail() {
                           </thead>
                           <tbody>
                             {bowlingOrder.map(uid => {
-                              const s = bowlStats[uid];
-                              const overs = Math.floor(s.balls / 6);
-                              const rem = s.balls % 6;
-                              const eco = s.balls > 0 ? (s.runs / ((overs + rem / 6) || 0.1)).toFixed(1) : "—";
+                              const s = bowlStats[uid] || {};
+                              const overs = Math.floor((s.balls || 0) / 6);
+                              const rem = (s.balls || 0) % 6;
+                              const eco = overs > 0 || rem > 0
+                                ? (s.runs / (overs + rem / 6 || 0.1)).toFixed(1) : "0.0";
+                              const isCurrent = uid === inn.current_bowler_id;
                               return (
-                                <tr key={uid} className="border-t border-border/10 hover:bg-accent/10">
-                                  <td className="p-2.5">
-                                    <Link to={`/players/${uid}`} className="hover:underline">
-                                      <p className="font-semibold text-foreground">{getPlayerName(uid)}</p>
-                                    </Link>
+                                <tr key={uid} className="border-t border-border/20 hover:bg-accent/10">
+                                  <td className="p-2.5 font-medium text-foreground">
+                                    {getPlayerName(uid)}{isCurrent ? " *" : ""}
                                   </td>
                                   <td className="p-2 text-center text-muted-foreground">{overs}.{rem}</td>
-                                  <td className="p-2 text-center text-muted-foreground">{s.maidens}</td>
+                                  <td className="p-2 text-center text-muted-foreground">{s.maidens || 0}</td>
                                   <td className="p-2 text-center text-muted-foreground">{s.runs}</td>
-                                  <td className={`p-2 text-center font-bold ${s.wickets >= 5 ? "text-amber-400" : s.wickets >= 3 ? "text-red-400" : "text-foreground"}`}>
-                                    {s.wickets}
-                                  </td>
+                                  <td className={`p-2 text-center font-bold ${s.wickets >= 3 ? "text-red-400" : "text-foreground"}`}>{s.wickets}</td>
                                   <td className="p-2 text-center text-muted-foreground">{eco}</td>
                                 </tr>
                               );
@@ -598,12 +583,14 @@ export default function MatchDetail() {
                     {/* Fall of Wickets */}
                     {fow.length > 0 && (
                       <div>
-                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">Fall of Wickets</p>
+                        <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider mb-2">
+                          Fall of Wickets
+                        </p>
                         <div className="flex flex-wrap gap-2">
                           {fow.map((f, i) => (
-                            <Badge key={i} variant="outline" className="text-[10px]">
-                              {i + 1}st: {f.batsman} ({f.over})
-                            </Badge>
+                            <span key={i} className="text-xs px-2 py-1 rounded-lg bg-accent/30 text-muted-foreground">
+                              {f.wicket}-{f.batsman} ({f.over})
+                            </span>
                           ))}
                         </div>
                       </div>
@@ -615,34 +602,43 @@ export default function MatchDetail() {
           </TabsContent>
 
           {/* Commentary Tab */}
-          <TabsContent value="commentary" className="mt-4">
+          <TabsContent value="commentary" className="mt-4 space-y-4">
             {innings.map(inn => {
               const events = [...ballEvents.filter(b => b.innings_id === inn.id)].reverse();
               const battingT = inn.batting_team_id === match.team_a_id ? teamA : teamB;
               return (
-                <Card key={inn.id} className="glass border-border/30 mb-4">
+                <Card key={inn.id} className="glass border-border/30">
                   <CardHeader className="pb-2">
                     <CardTitle className="text-sm font-display">
-                      Innings {inn.innings_number} — {battingT?.team_name}
+                      {battingT?.team_name} — Innings {inn.innings_number}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-0 space-y-1.5 max-h-96 overflow-y-auto">
-                    {events.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">No balls bowled</p>}
-                    {events.map((ball, i) => {
-                      const isWkt = ball.event_type === "wicket";
-                      const isBdy = ball.runs === 4 || ball.runs === 6;
-                      return (
-                        <div key={ball.id || i} className={`flex gap-3 p-2.5 rounded-xl text-xs ${isWkt ? "bg-red-500/10 border border-red-500/20" : isBdy ? "bg-emerald-500/10" : "hover:bg-accent/20"}`}>
-                          <span className="text-muted-foreground font-mono w-8 flex-shrink-0">{ball.over_number}.{ball.ball_number + 1}</span>
-                          <BallDot ball={ball} />
-                          <span className="text-foreground flex-1">
-                            <strong>{getPlayerName(ball.bowler_id)}</strong> to <strong>{getPlayerName(ball.batsman_id)}</strong>
-                            {isWkt ? `, OUT! ${(ball.wicket_type || "out").replace(/_/g, " ")}` : `, ${ball.runs} run${ball.runs !== 1 ? "s" : ""}`}
-                            {ball.event_type === "wide" ? " (wide)" : ball.event_type === "no_ball" ? " (no ball)" : ""}
-                          </span>
-                        </div>
-                      );
-                    })}
+                  <CardContent className="pt-0">
+                    <div className="space-y-2 max-h-[400px] overflow-y-auto">
+                      {events.length === 0 && (
+                        <p className="text-sm text-muted-foreground text-center py-4">No balls bowled yet</p>
+                      )}
+                      {events.map((ball, i) => {
+                        const isWkt = ball.event_type === "wicket";
+                        const isBoundary = ball.runs === 4 || ball.runs === 6;
+                        return (
+                          <div key={ball.id || i} className={`flex gap-3 p-2.5 rounded-xl text-xs ${isWkt ? "bg-red-500/10 border border-red-500/20" : isBoundary ? "bg-emerald-500/10" : "hover:bg-accent/20"}`}>
+                            <div className="flex-shrink-0 w-10 text-center">
+                              <span className="text-muted-foreground font-mono">{ball.over_number}.{ball.ball_number + 1}</span>
+                            </div>
+                            <BallDot ball={ball} />
+                            <div className="flex-1">
+                              <span className="text-foreground">
+                                {getPlayerName(ball.bowler_id)} to {getPlayerName(ball.batsman_id)}
+                                {isWkt ? `, OUT! ${ball.wicket_type?.replace(/_/g, " ")}` : `, ${ball.runs} run${ball.runs !== 1 ? "s" : ""}`}
+                                {ball.event_type === "wide" ? " (wide)" : ""}
+                                {ball.event_type === "no_ball" ? " (no ball)" : ""}
+                              </span>
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
                   </CardContent>
                 </Card>
               );
@@ -652,32 +648,39 @@ export default function MatchDetail() {
           {/* Players Tab */}
           <TabsContent value="players" className="mt-4">
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {[{ team: teamA, ids: teamAPlayerIds }, { team: teamB, ids: teamBPlayerIds }].map(({ team, ids }) => (
+              {[
+                { team: teamA, ids: teamAPlayerIds },
+                { team: teamB, ids: teamBPlayerIds },
+              ].map(({ team, ids }) => (
                 <Card key={team?.id} className="glass border-border/30">
                   <CardHeader className="pb-3">
-                    <CardTitle className="text-sm font-display flex items-center gap-2">
+                    <CardTitle className="font-display text-base flex items-center gap-2">
                       <Shield className="w-4 h-4 text-primary" />
                       {team?.team_name || "Team"}
                     </CardTitle>
                   </CardHeader>
-                  <CardContent className="pt-0 space-y-2">
-                    {ids.length === 0 && <p className="text-xs text-muted-foreground">No players added to this team yet</p>}
-                    {ids.map(uid => {
-                      const u = userMap[uid];
-                      return (
-                        <Link key={uid} to={`/players/${uid}`}
-                          className="flex items-center gap-3 p-2 rounded-xl hover:bg-accent/30 transition-colors">
-                          <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-primary-foreground text-xs font-bold flex-shrink-0">
-                            {(u?.full_name || u?.email || "?")[0].toUpperCase()}
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-medium text-foreground truncate">{u?.full_name || u?.username || "Player"}</p>
-                            {u?.username && <p className="text-xs text-muted-foreground">@{u.username}</p>}
-                          </div>
-                          <ChevronRight className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
-                        </Link>
-                      );
-                    })}
+                  <CardContent>
+                    {ids.length === 0 ? (
+                      <p className="text-sm text-muted-foreground text-center py-4">No players added to team</p>
+                    ) : (
+                      <div className="space-y-2">
+                        {ids.map(uid => {
+                          const u = userMap[uid];
+                          if (!u) return null;
+                          return (
+                            <div key={uid} className="flex items-center gap-2.5 p-2 rounded-lg hover:bg-accent/30 transition-colors">
+                              <div className="w-8 h-8 rounded-full bg-gradient-to-br from-primary to-chart-2 flex items-center justify-center text-primary-foreground text-xs font-bold flex-shrink-0">
+                                {(u.full_name || u.email || "?")[0].toUpperCase()}
+                              </div>
+                              <div>
+                                <p className="text-sm font-medium text-foreground">{u.full_name || u.email}</p>
+                                {u.username && <p className="text-xs text-muted-foreground">@{u.username}</p>}
+                              </div>
+                            </div>
+                          );
+                        })}
+                      </div>
+                    )}
                   </CardContent>
                 </Card>
               ))}
@@ -685,15 +688,22 @@ export default function MatchDetail() {
           </TabsContent>
         </Tabs>
       ) : (
-        /* No innings yet */
         <Card className="glass border-border/30">
-          <CardContent className="p-6 text-center text-muted-foreground">
-            <Swords className="w-10 h-10 mx-auto mb-3 opacity-30" />
-            <p className="text-sm">
+          <CardContent className="py-12 text-center">
+            <Activity className="w-10 h-10 text-muted-foreground/20 mx-auto mb-3" />
+            <p className="text-sm text-muted-foreground">
               {match.status === "upcoming"
-                ? "Match hasn't started yet. Come back when it goes live!"
-                : "No innings data yet."}
+                ? "Scoring hasn't started yet. The match scorer will begin when the match starts."
+                : "No innings data available."}
             </p>
+            {isScorer && match.status !== "completed" && (
+              <Link to={`/matches/${matchId}/score`} className="mt-4 inline-block">
+                <Button className="rounded-xl gap-2">
+                  <Play className="w-4 h-4" />
+                  {match.status === "live" ? "Go to Scorer" : "Open Scorer"}
+                </Button>
+              </Link>
+            )}
           </CardContent>
         </Card>
       )}

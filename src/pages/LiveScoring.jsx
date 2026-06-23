@@ -857,7 +857,8 @@ export default function LiveScoring() {
 
   const completedInnings = allInnings.filter(i => i.status === "completed");
   const isMatchCompleted = match.status === "completed";
-  const canScore = !isMatchCompleted;
+  const isAuthorizedScorer = match.created_by_id === user?.id || (match.scorer_ids || []).includes(user?.id);
+  const canScore = !isMatchCompleted && isAuthorizedScorer;
 
   return (
     <div className="max-w-2xl mx-auto space-y-4">
@@ -903,6 +904,17 @@ export default function LiveScoring() {
           )}
         </CardContent>
       </Card>
+
+      {/* Non-scorer view-only banner */}
+      {!isAuthorizedScorer && !isMatchCompleted && (
+        <div className="flex items-start gap-3 p-4 rounded-xl bg-amber-500/10 border border-amber-500/20 text-amber-400">
+          <Shield className="w-5 h-5 flex-shrink-0 mt-0.5" />
+          <div>
+            <p className="text-sm font-semibold">View Only</p>
+            <p className="text-xs opacity-80 mt-0.5">Only the match creator or assigned scorers can record balls. You can follow the live scorecard below.</p>
+          </div>
+        </div>
+      )}
 
       {/* Start Match */}
       {match.status === "upcoming" && canScore && (
@@ -1068,12 +1080,13 @@ export default function LiveScoring() {
             <Card className="glass border-border/30">
               <CardContent className="p-4 space-y-3">
                 <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wider">Runs</p>
-                <div className="grid grid-cols-6 gap-2">
-                  {["0","1","2","3","4","6"].map(r => (
+                <div className="grid grid-cols-7 gap-2">
+                  {["0","1","2","3","4","5","6"].map(r => (
                     <Button key={r} onClick={() => handleBallButton(r)} disabled={scoring}
                       className={`h-14 rounded-xl font-display font-black text-xl transition-all active:scale-90 ${
                         r === "6" ? "bg-emerald-500/20 text-emerald-400 hover:bg-emerald-500/30 border border-emerald-500/30" :
                         r === "4" ? "bg-blue-500/20 text-blue-400 hover:bg-blue-500/30 border border-blue-500/30" :
+                        r === "5" ? "bg-orange-500/20 text-orange-400 hover:bg-orange-500/30 border border-orange-500/30" :
                         "bg-accent/50 hover:bg-accent text-foreground"
                       }`}>
                       {r}

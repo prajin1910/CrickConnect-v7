@@ -128,7 +128,7 @@ export default function Discover() {
 
   useEffect(() => {
     loadProfiles(true);
-  }, [filters]);
+  }, [filters, search]);
 
   const loadMore = () => {
     setPage((p) => p + 1);
