@@ -18,5 +18,5 @@ fi
 exec npx concurrently \
   --names "API,WEB" \
   --prefix-colors "green,blue" \
-  "node server.js" \
+  "PORT=3001 node server.js" \
   "vite --host 0.0.0.0 --port 5000"

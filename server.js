@@ -13,7 +13,7 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3001;
+const PORT = process.env.PORT || 5000;
 const JWT_SECRET = process.env.JWT_SECRET || 'crickconnect_local_secret_key_12345';
 const MONGO_URI = process.env.MONGO_URI || 'mongodb://localhost:27017';
 const DB_NAME = 'cricket_connect';
@@ -48,6 +48,12 @@ async function connectDB() {
     await client.connect();
     db = client.db(DB_NAME);
     console.log(`✅ Connected to MongoDB: ${DB_NAME}`);
+
+    // Migration: ensure all Notification docs have read: false if field is missing
+    await db.collection('Notification').updateMany(
+      { read: { $exists: false } },
+      { $set: { read: false } }
+    );
 
     // Seed admin user (always verified)
     const adminEmail = 'admin@cricket.com';
@@ -396,6 +402,7 @@ app.get('/api/entities/:entityName/subscribe', (req, res) => {
   res.setHeader('Content-Type', 'text/event-stream');
   res.setHeader('Cache-Control', 'no-cache');
   res.setHeader('Connection', 'keep-alive');
+  res.setHeader('X-Accel-Buffering', 'no');
   res.flushHeaders();
 
   const client = { entityName, res };
@@ -477,6 +484,11 @@ app.post('/api/entities/:entityName', requireAuth, async (req, res) => {
     docData.id = _id.toString();
     docData.created_date = new Date().toISOString();
     docData.created_by_id = req.user.id;
+
+    // Ensure notifications always have read: false by default
+    if (entityName === 'Notification' && docData.read === undefined) {
+      docData.read = false;
+    }
 
     await collection.insertOne(docData);
 
