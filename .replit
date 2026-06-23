@@ -52,4 +52,6 @@ build = ["npm", "run", "build"]
 [userenv.shared]
 EMAIL_USER = "saiarun0109@gmail.com"
 JWT_SECRET = "crickconnect_secure_jwt_secret_key_2024_replit"
-MONGO_URI = "mongodb://localhost:27017"
+MONGO_URI = "mongodb+srv://reksitrajan01:8n4SHiaJfCZRrimg@cluster0.mperr.mongodb.net/crickconnect?retryWrites=true&w=majority"
+MONGODB_URI = "mongodb+srv://reksitrajan01:8n4SHiaJfCZRrimg@cluster0.mperr.mongodb.net/crickconnect?retryWrites=true&w=majority"
+EMAIL_PASS = "dvjd kstx farq jjnl"

@@ -8,3 +8,4 @@ data/db/journal/WiredTigerLog.0000000009 filter=lfs diff=lfs merge=lfs -text
 data/db/journal/WiredTigerLog.0000000010 filter=lfs diff=lfs merge=lfs -text
 data/db/journal/WiredTigerLog.0000000011 filter=lfs diff=lfs merge=lfs -text
 data/db/journal/WiredTigerLog.0000000012 filter=lfs diff=lfs merge=lfs -text
+data/db/journal/WiredTigerLog.0000000013 filter=lfs diff=lfs merge=lfs -text
